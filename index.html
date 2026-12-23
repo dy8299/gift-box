@@ -1,0 +1,1778 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎁 交換禮物・即時開盲盒實況</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-navy: #070b19;
+      --bg-crimson: #2a0814;
+      --gold-light: #fef08a;
+      --gold-mid: #f59e0b;
+      --gold-dark: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #3b0a1a 0%, #110c24 45%, #060914 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* Subtle festive snowfall canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Active turn screen border pulse */
+    .my-turn-glow {
+      box-shadow: inset 0 0 0 4px rgba(250, 204, 21, 0.85), inset 0 0 36px rgba(245, 158, 11, 0.45);
+      animation: borderPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes borderPulse {
+      0%, 100% { box-shadow: inset 0 0 0 3px rgba(250, 204, 21, 0.6), inset 0 0 24px rgba(245, 158, 11, 0.3); }
+      50% { box-shadow: inset 0 0 0 6px rgba(254, 240, 138, 1), inset 0 0 48px rgba(245, 158, 11, 0.65); }
+    }
+
+    /* Metallic Gold Text */
+    .gold-text {
+      background: linear-gradient(135deg, #fffbeb 0%, #fde047 35%, #f59e0b 70%, #fef08a 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 8px rgba(245, 158, 11, 0.45));
+    }
+
+    /* 3D Blind Box Card */
+    .blind-box-card {
+      position: relative;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+      transform-style: preserve-3d;
+    }
+    .blind-box-card.unopened:hover {
+      transform: translateY(-4px) scale(1.03);
+    }
+    .blind-box-card.unopened:active {
+      transform: scale(0.96);
+    }
+
+    /* Floating subtle animation for unopened boxes */
+    @keyframes boxFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .box-float {
+      animation: boxFloat 3.4s ease-in-out infinite;
+    }
+
+    /* Shimmer sweep on mystery box */
+    .box-shimmer::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.22) 50%, transparent 100%);
+      transform: skewX(-20deg);
+      animation: shimmerSweep 4.2s infinite;
+      pointer-events: none;
+    }
+    @keyframes shimmerSweep {
+      0%, 65% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    /* Aimed Box Target Spotlight */
+    .box-aimed {
+      transform: translateY(-6px) scale(1.06) !important;
+      z-index: 20;
+      box-shadow: 0 0 0 3px #fde047, 0 0 28px rgba(239, 68, 68, 0.9), 0 0 50px rgba(250, 204, 21, 0.75) !important;
+      animation: aimedPulse 0.9s ease-in-out infinite !important;
+    }
+    @keyframes aimedPulse {
+      0%, 100% { box-shadow: 0 0 0 3px #fde047, 0 0 22px rgba(239, 68, 68, 0.85), 0 0 40px rgba(250, 204, 21, 0.65); }
+      50% { box-shadow: 0 0 0 5px #fffbeb, 0 0 36px rgba(239, 68, 68, 1), 0 0 65px rgba(250, 204, 21, 0.95); }
+    }
+
+    /* CTA Pulse */
+    .cta-pulse {
+      animation: ctaBounce 1.1s ease-in-out infinite;
+    }
+    @keyframes ctaBounce {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(245, 158, 11, 0.6); }
+      50% { transform: scale(1.03); box-shadow: 0 0 38px rgba(250, 204, 21, 0.95); }
+    }
+
+    /* Rotating God-Rays in Reveal Modal */
+    .light-beams {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(250, 204, 21, 0.22) 0deg 14deg,
+        transparent 14deg 30deg
+      );
+      border-radius: 50%;
+      animation: spinBeams 14s linear infinite;
+      pointer-events: none;
+      mask-image: radial-gradient(circle, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 68%);
+      -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 15%, rgba(0,0,0,0) 68%);
+    }
+    @keyframes spinBeams {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Escalating Shake for Tension Build-up */
+    .shake-stage-1 {
+      animation: shakeMild 0.28s linear infinite;
+    }
+    .shake-stage-2 {
+      animation: shakeHard 0.14s linear infinite;
+    }
+    .shake-stage-3 {
+      animation: shakeExtreme 0.08s linear infinite;
+    }
+    @keyframes shakeMild {
+      0%, 100% { transform: translate(0,0) rotate(0deg) scale(1); }
+      25% { transform: translate(-4px, 2px) rotate(-3deg) scale(1.02); }
+      75% { transform: translate(4px, -2px) rotate(3deg) scale(1.02); }
+    }
+    @keyframes shakeHard {
+      0%, 100% { transform: translate(0,0) rotate(0deg) scale(1.08); }
+      25% { transform: translate(-8px, 4px) rotate(-6deg) scale(1.1); }
+      50% { transform: translate(7px, -5px) rotate(6deg) scale(1.12); }
+      75% { transform: translate(-6px, -3px) rotate(-5deg) scale(1.1); }
+    }
+    @keyframes shakeExtreme {
+      0%, 100% { transform: translate(0,0) rotate(0deg) scale(1.18); }
+      25% { transform: translate(-12px, 6px) rotate(-9deg) scale(1.22); }
+      50% { transform: translate(12px, -8px) rotate(9deg) scale(1.25); }
+      75% { transform: translate(-10px, -6px) rotate(-8deg) scale(1.22); }
+    }
+
+    /* White Flash on Explosion */
+    .flash-burst {
+      animation: flashFade 0.65s ease-out forwards;
+    }
+    @keyframes flashFade {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    /* Number Card Pop-in */
+    .card-reveal-pop {
+      animation: cardPop 0.65s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+    }
+    @keyframes cardPop {
+      0% { transform: scale(0.2) rotateY(90deg); opacity: 0; }
+      60% { transform: scale(1.1) rotateY(-8deg); opacity: 1; }
+      100% { transform: scale(1) rotateY(0deg); opacity: 1; }
+    }
+
+    /* Custom Scrollbar for horizontal queue */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-900">
+
+  <!-- Background Snowfall -->
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Main App Wrapper -->
+  <div id="appWrapper" class="relative z-10 min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/70 border-b border-amber-500/20 px-3 sm:px-6 py-3">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-2xl sm:text-3xl select-none">🎁</span>
+          <div class="truncate">
+            <h1 class="text-base sm:text-xl font-black tracking-wide gold-text truncate">交換禮物・開盲盒實況</h1>
+            <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-300/80">
+              <span id="connectionDot" class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <span id="connectionText">連線中...</span>
+              <span id="headerPlayerTag" class="hidden text-amber-300 font-bold"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Audio Toggle -->
+          <button id="btnAudioToggle" type="button"
+            class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-lg leading-none transition active:scale-95"
+            title="開啟/關閉音效">
+            🔊
+          </button>
+          <!-- Host Button -->
+          <button id="btnOpenHost" type="button"
+            class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition active:scale-95">
+            <span>👑</span><span>主持人</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Host Quick Banner (visible if ?host=1 in URL) -->
+    <div id="hostUrlBanner" class="hidden bg-amber-500/15 border-b border-amber-400/30 px-4 py-2 text-center text-xs sm:text-sm text-amber-200">
+      👑 主持人模式已啟用 — 點擊右上角「👑 主持人」開啟控場面板
+    </div>
+
+    <!-- Config Warning Banner (only if deployed externally without filling MANUAL_FIREBASE_CONFIG) -->
+    <div id="configWarning" class="hidden max-w-2xl mx-auto mt-6 mx-4 p-5 rounded-2xl bg-red-950/80 border border-red-400/50 text-red-100 shadow-2xl">
+      <h2 class="text-lg font-black mb-2">⚠️ 尚未設定 Firebase 連線金鑰</h2>
+      <p class="text-sm leading-relaxed text-red-200">
+        偵測到目前是在外部環境開啟此網頁，請打開這個 HTML 檔案，找到最上方的
+        <code class="px-1.5 py-0.5 bg-black/40 rounded text-amber-300">MANUAL_FIREBASE_CONFIG</code>，貼上你的 Firebase 專案設定後重新整理即可多人即時連線！
+      </p>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-5 pb-32">
+
+      <!-- ===================================================== -->
+      <!-- VIEW 1: ENTRY SCREEN (輸入名字自行加入)                 -->
+      <!-- ===================================================== -->
+      <section id="viewEntry" class="hidden max-w-md mx-auto mt-6 sm:mt-14">
+        <div class="relative rounded-3xl bg-gradient-to-b from-slate-900/90 to-red-950/70 border border-amber-400/30 p-6 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.65)] backdrop-blur-xl overflow-hidden">
+          <div class="absolute -top-12 -right-12 w-36 h-36 bg-amber-400/15 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-red-600 to-amber-500 shadow-lg shadow-red-900/50 text-4xl mb-4 box-float">
+              🎁
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black gold-text mb-2">歡迎加入交換禮物！</h2>
+            <p class="text-sm text-slate-300">輸入你的名字進入抽獎大廳，與全場同事同步開盲盒！</p>
+          </div>
+
+          <form id="joinForm" class="space-y-4">
+            <div>
+              <label for="inputPlayerName" class="block text-xs font-bold text-amber-200/90 mb-1.5 ml-1">你的名字 / 暱稱</label>
+              <input id="inputPlayerName" type="text" maxlength="16" required autocomplete="off"
+                placeholder="例如：王小明、英文科小美..."
+                class="w-full px-4 py-3.5 rounded-2xl bg-slate-950/80 border-2 border-amber-400/30 focus:border-amber-400 focus:outline-none text-white text-base font-bold placeholder-slate-500 transition" />
+            </div>
+
+            <button id="btnJoinRoom" type="submit"
+              class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-lg shadow-lg shadow-amber-500/30 hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <span>🎄 加入抽獎房間</span>
+            </button>
+          </form>
+
+          <p class="mt-4 text-center text-xs text-slate-400">
+            ✨ 若不小心重整網頁，系統會自動幫你連回原身份
+          </p>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 2: LOBBY (等待大廳)                               -->
+      <!-- ===================================================== -->
+      <section id="viewLobby" class="hidden space-y-6">
+        <div class="rounded-3xl bg-slate-900/75 border border-amber-400/25 p-5 sm:p-7 backdrop-blur-md shadow-2xl text-center">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs sm:text-sm font-bold mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>等待主持人鎖定名單並開始抽籤...</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-black text-white mb-1">
+            目前已加入 <span id="lobbyCount" class="gold-text text-3xl sm:text-5xl mx-1">0</span> 人
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300/80">
+            大家手機都進來後，由主持人點擊右上角「👑 主持人」開始抽籤！
+          </p>
+        </div>
+
+        <!-- Joined Players Grid -->
+        <div id="lobbyPlayersGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 3: LIVE BLIND BOX STAGE (刺激開盲盒實況)          -->
+      <!-- ===================================================== -->
+      <section id="viewPlaying" class="hidden space-y-5">
+
+        <!-- Live Broadcast Banner -->
+        <div id="broadcastBanner" class="rounded-3xl p-4 sm:p-6 border backdrop-blur-md shadow-2xl transition-all duration-300 bg-gradient-to-r from-red-950/90 via-slate-900/90 to-red-950/90 border-amber-400/40">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-red-600 text-white text-[11px] font-black tracking-wider uppercase animate-pulse">LIVE 實況</span>
+                <span id="progressText" class="text-xs font-bold text-amber-200/90">進度 0 / 0</span>
+              </div>
+              <h2 id="turnHeadline" class="text-xl sm:text-3xl font-black text-white leading-tight">
+                🔥 目前輪到：【---】挑盲盒！
+              </h2>
+              <p id="turnSubtext" class="text-xs sm:text-sm text-amber-200/90 font-medium">
+                全場屏息以待，看看會挑中哪一顆盲盒...
+              </p>
+            </div>
+          </div>
+
+          <!-- Compact Horizontal Queue -->
+          <div class="mt-4 pt-3 border-t border-white/10">
+            <div class="text-[11px] text-slate-400 font-bold mb-2">抽籤順序預告：</div>
+            <div id="turnQueueStrip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Aiming Live Status Pill (Shows when active player aims at a box) -->
+        <div id="aimStatusBar" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-red-500/25 to-amber-500/20 border border-amber-400/50 px-4 py-3 text-center shadow-lg">
+          <p id="aimStatusText" class="text-sm sm:text-base font-black text-amber-200 animate-pulse">
+            👀 【---】 正盯著這顆盲盒不放...
+          </p>
+        </div>
+
+        <!-- Mystery Blind Boxes Grid -->
+        <div id="boxesGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 sm:gap-4 pt-1">
+          <!-- Dynamically populated -->
+        </div>
+
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 4: GRAND FINALE (抽籤完成總表)                    -->
+      <!-- ===================================================== -->
+      <section id="viewFinished" class="hidden space-y-6">
+        <div class="rounded-3xl bg-gradient-to-b from-amber-500/20 via-red-950/80 to-slate-900/90 border border-amber-400/40 p-6 sm:p-8 text-center shadow-2xl">
+          <div class="text-5xl mb-3">🎉🎁🎊</div>
+          <h2 class="text-2xl sm:text-4xl font-black gold-text mb-2">全體抽籤完成！</h2>
+          <p class="text-sm sm:text-base text-slate-200">請大家依照下方號碼領取對應的交換禮物！</p>
+
+          <!-- Sort Toggle -->
+          <div class="mt-5 inline-flex p-1 rounded-2xl bg-slate-950/70 border border-white/15">
+            <button id="btnSortByNumber" type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-400 text-slate-950">
+              🔢 按禮物號碼 (1→N)
+            </button>
+            <button id="btnSortByOrder" type="button"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+              🕒 按抽籤順序
+            </button>
+          </div>
+        </div>
+
+        <!-- Final Results List -->
+        <div id="finalResultsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- STICKY BOTTOM CTA FOR ACTIVE PLAYER (立即拆箱按鈕)     -->
+    <!-- ===================================================== -->
+    <div id="activeConfirmBar" class="hidden fixed bottom-0 inset-x-0 z-30 p-3 sm:p-4 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent">
+      <div class="max-w-lg mx-auto">
+        <button id="btnConfirmUnbox" type="button"
+          class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white font-black text-lg sm:text-xl tracking-wide border-2 border-yellow-300 cta-pulse active:scale-95 transition flex items-center justify-center gap-2">
+          <span>💥 就決定是它！立即拆箱！</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- FULLSCREEN SYNCHRONIZED REVEAL MODAL (全場同步高潮開獎) -->
+  <!-- ===================================================== -->
+  <div id="revealModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-xl p-4 overflow-hidden">
+    <!-- Rotating Golden Light Beams -->
+    <div class="light-beams"></div>
+
+    <!-- White Flash Overlay -->
+    <div id="revealFlash" class="hidden fixed inset-0 bg-white pointer-events-none z-50"></div>
+
+    <div class="relative z-10 w-full max-w-md flex flex-col items-center text-center">
+
+      <!-- STAGE A: TENSION BUILD-UP (0s - 2.3s) -->
+      <div id="revealStageTension" class="flex flex-col items-center">
+        <div id="tensionPlayerBadge" class="px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-200 font-black text-sm sm:text-base mb-6">
+          【王小明】正在拆箱...
+        </div>
+
+        <!-- Giant Shaking 3D Box -->
+        <div id="tensionBoxVisual" class="relative w-44 h-44 sm:w-52 sm:h-52 rounded-3xl flex items-center justify-center shadow-[0_0_60px_rgba(245,158,11,0.65)] border-4 border-amber-300/80 bg-gradient-to-br from-red-600 to-rose-800">
+          <!-- Ribbons -->
+          <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-8 bg-gradient-to-b from-yellow-200 via-amber-400 to-yellow-600 opacity-95"></div>
+          <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 bg-gradient-to-r from-yellow-200 via-amber-400 to-yellow-600 opacity-95"></div>
+          <!-- Glowing Cracks Overlay -->
+          <div id="tensionCracks" class="absolute inset-0 rounded-3xl opacity-0 transition-opacity duration-500 bg-[radial-gradient(circle,rgba(254,240,138,0.85)_0%,transparent_65%)]"></div>
+          <!-- Center Question Mark -->
+          <div class="relative z-10 w-20 h-20 rounded-full bg-slate-950/80 border-2 border-amber-300 flex items-center justify-center text-4xl font-black gold-text shadow-xl">
+            ?
+          </div>
+        </div>
+
+        <h3 id="tensionHeadline" class="mt-8 text-2xl sm:text-3xl font-black gold-text tracking-wider animate-pulse">
+          ⚡ 命運揭曉中...
+        </h3>
+      </div>
+
+      <!-- STAGE B: EXPLOSION & NUMBER REVEAL (2.3s+) -->
+      <div id="revealStageResult" class="hidden w-full flex flex-col items-center">
+        <div class="text-4xl sm:text-5xl mb-2 animate-bounce">🎉</div>
+        <h3 id="revealWinnerText" class="text-xl sm:text-2xl font-black text-white mb-5 leading-snug">
+          【王小明】 抽中了！
+        </h3>
+
+        <!-- Giant Metallic Gold Number Card -->
+        <div class="card-reveal-pop relative w-60 sm:w-68 py-8 px-6 rounded-3xl bg-gradient-to-br from-yellow-200 via-amber-400 to-yellow-600 p-1 shadow-[0_0_70px_rgba(250,204,21,0.85)]">
+          <div class="w-full h-full rounded-[20px] bg-gradient-to-b from-slate-950 via-red-950 to-slate-950 py-7 px-4 border border-yellow-300/60 flex flex-col items-center justify-center">
+            <span class="text-xs font-bold tracking-[0.25em] text-amber-300 uppercase mb-1">GIFT NUMBER</span>
+            <div id="revealNumberBig" class="text-6xl sm:text-7xl font-black gold-text leading-none my-1">
+              07 號
+            </div>
+            <span class="text-xs text-amber-200/80 mt-2 font-bold">🎁 恭喜獲得此號禮物！</span>
+          </div>
+        </div>
+
+        <!-- Auto-advance Progress Bar -->
+        <div class="w-full max-w-xs mt-7">
+          <div class="h-2 w-full rounded-full bg-white/15 overflow-hidden">
+            <div id="revealProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-200 w-full transition-none"></div>
+          </div>
+          <p class="text-xs text-slate-300 mt-2">即將自動進入下一位...</p>
+        </div>
+
+        <!-- Manual Continue Button (for Active Player or Host) -->
+        <button id="btnContinueNext" type="button"
+          class="hidden mt-4 px-6 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-amber-300/50 text-amber-200 font-black text-sm sm:text-base transition active:scale-95">
+          繼續下一位 ➡️
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- HOST CONTROL PANEL MODAL (主持人控場面板)              -->
+  <!-- ===================================================== -->
+  <div id="hostModal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-slate-900 border border-amber-400/30 p-5 sm:p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="text-lg sm:text-xl font-black gold-text flex items-center gap-2">
+          <span>👑</span><span>主持人控場面板</span>
+        </h3>
+        <button id="btnCloseHost" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-sm font-bold">
+          ✕ 關閉
+        </button>
+      </div>
+
+      <!-- Lobby Controls -->
+      <div id="hostLobbyControls" class="space-y-3">
+        <button id="btnStartGame" type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-base shadow-lg hover:brightness-110 active:scale-[0.98] transition">
+          🚀 鎖定名單並開始抽籤
+        </button>
+
+        <button id="btnAddBots" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 font-bold text-sm transition active:scale-[0.98]">
+          🧪 測試：加入 3 位模擬同事
+        </button>
+
+        <!-- Player Management List -->
+        <div class="pt-2">
+          <div class="text-xs font-bold text-slate-400 mb-2">大廳名單管理（可移除誤入或重複名字）：</div>
+          <div id="hostPlayerList" class="space-y-2 max-h-44 overflow-y-auto pr-1">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- In-Game Controls -->
+      <div id="hostPlayingControls" class="hidden space-y-3">
+        <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300">
+          目前輪到：<span id="hostCurrentTurnName" class="text-amber-300 font-black">---</span>
+        </div>
+        <button id="btnProxyDraw" type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm sm:text-base transition active:scale-[0.98]">
+          🤖 幫目前玩家代抽（隨機開一顆盲盒）
+        </button>
+        <button id="btnForceNext" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm transition active:scale-[0.98]">
+          ⏭️ 強制進入下一位（跳過目前玩家）
+        </button>
+      </div>
+
+      <!-- Danger Zone: Reset Room -->
+      <div class="pt-3 border-t border-white/10">
+        <button id="btnRequestReset" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/40 text-red-300 font-bold text-sm transition active:scale-[0.98]">
+          🔄 重置房間（清空名單重新開始）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- CUSTOM CONFIRMATION MODAL (取代瀏覽器 confirm)          -->
+  <!-- ===================================================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-900 border border-red-400/40 p-6 text-center shadow-2xl space-y-4">
+      <div class="text-4xl">⚠️</div>
+      <h4 id="confirmTitle" class="text-lg font-black text-white">確定要重置房間嗎？</h4>
+      <p id="confirmDesc" class="text-sm text-slate-300">這將會清空目前所有參加名單與抽籤進度，並讓大家回到加入畫面。</p>
+      <div class="flex gap-3 pt-2">
+        <button id="btnConfirmCancel" type="button" class="flex-1 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-200 font-bold text-sm">
+          取消
+        </button>
+        <button id="btnConfirmOk" type="button" class="flex-1 py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-black text-sm">
+          確定重置
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-amber-400/50 text-amber-200 text-sm font-bold shadow-2xl backdrop-blur-md">
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- APPLICATION SCRIPT (Firebase Firestore + Web Audio)    -->
+  <!-- ===================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // ★ 明天若要下載此單一 HTML 檔部署到 Vercel / GitHub Pages：
+    //   請到 Firebase Console 建立免費專案 -> 啟用 Firestore 與 匿名登入 (Anonymous Auth)
+    //   然後把你的 firebaseConfig 貼到下方 MANUAL_FIREBASE_CONFIG 即可！
+    //   （在目前預覽環境中會自動使用內建設定，不需修改即可直接試玩）
+    // =========================================================================
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDY1vtLdfYTwOytGF44Wa1QQmKFSsZGTiI",
+      authDomain: "giftchange-35db0.firebaseapp.com",
+      projectId: "giftchange-35db0",
+      storageBucket: "giftchange-35db0.firebasestorage.app",
+      messagingSenderId: "89802953020",
+      appId: "1:89802953020:web:86af78fd753ddfbfde0e39"
+    };
+
+    // Detect preview environment vs external deployment
+    const isPreviewEnv = typeof __firebase_config !== "undefined" && __firebase_config;
+    const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
+    const firebaseConfig = isPreviewEnv ? JSON.parse(__firebase_config) : MANUAL_FIREBASE_CONFIG;
+
+    // =========================================================================
+    // Safe LocalStorage Helpers (so iframe restrictions never crash the app)
+    // =========================================================================
+    const STORAGE_KEY_ID = "gift_blindbox_player_id_v1";
+    const STORAGE_KEY_NAME = "gift_blindbox_player_name_v1";
+
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key); } catch { return null; }
+    }
+    function safeStorageSet(key, val) {
+      try { window.localStorage.setItem(key, val); } catch { /* ignore */ }
+    }
+    function safeStorageRemove(key) {
+      try { window.localStorage.removeItem(key); } catch { /* ignore */ }
+    }
+
+    // =========================================================================
+    // Pure Web Audio API Sound Synthesizer (No external MP3 files)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      // Soft pop/tick when aiming at a box
+      playAimTick() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.06);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      // Rising-pitch suspense drumroll/heartbeat ticks during 2.3s tension
+      playSuspenseTick(stepIndex, totalSteps) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const progress = stepIndex / Math.max(1, totalSteps);
+        const freq = 140 + progress * 420;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.08);
+
+        const vol = 0.14 + progress * 0.16;
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      // Dramatic impact + festive major-chord fanfare on reveal
+      playRevealFanfare() {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Low impact boom
+        const boomOsc = this.ctx.createOscillator();
+        const boomGain = this.ctx.createGain();
+        boomOsc.type = "sine";
+        boomOsc.frequency.setValueAtTime(160, now);
+        boomOsc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+        boomGain.gain.setValueAtTime(0.4, now);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        boomOsc.connect(boomGain);
+        boomGain.connect(this.ctx.destination);
+        boomOsc.start(now);
+        boomOsc.stop(now + 0.42);
+
+        // Festive C-major arpeggio / fanfare chord (C5, E5, G5, C6)
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const start = now + idx * 0.065;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.linearRampToValueAtTime(0.2, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 1.1);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(start);
+          osc.stop(start + 1.15);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // Unlock audio on first user interaction anywhere
+    const unlockAudioOnce = () => {
+      sound.unlock();
+      window.removeEventListener("pointerdown", unlockAudioOnce);
+      window.removeEventListener("keydown", unlockAudioOnce);
+    };
+    window.addEventListener("pointerdown", unlockAudioOnce);
+    window.addEventListener("keydown", unlockAudioOnce);
+
+    // =========================================================================
+    // Visual Themes for Mystery Boxes (Vibrant Festive Wraps)
+    // =========================================================================
+    const BOX_THEMES = [
+      { bg: "from-red-600 to-rose-800", ribbon: "from-yellow-200 via-amber-400 to-yellow-600", border: "border-red-400/50" },
+      { bg: "from-emerald-600 to-teal-800", ribbon: "from-amber-200 via-yellow-400 to-amber-500", border: "border-emerald-400/50" },
+      { bg: "from-indigo-600 to-purple-800", ribbon: "from-pink-200 via-rose-400 to-pink-500", border: "border-indigo-400/50" },
+      { bg: "from-amber-600 to-orange-800", ribbon: "from-red-200 via-red-500 to-rose-600", border: "border-amber-400/50" },
+      { bg: "from-sky-600 to-blue-800", ribbon: "from-yellow-200 via-amber-300 to-yellow-500", border: "border-sky-400/50" },
+      { bg: "from-fuchsia-600 to-pink-800", ribbon: "from-amber-100 via-yellow-300 to-amber-400", border: "border-fuchsia-400/50" }
+    ];
+
+    // =========================================================================
+    // App State
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let roomDocRef = null;
+    let roomState = null;
+
+    let myPlayerId = safeStorageGet(STORAGE_KEY_ID);
+    let myPlayerName = safeStorageGet(STORAGE_KEY_NAME);
+    let sortMode = "number"; // "number" | "order"
+    let activeRevealId = null;
+    let revealTimers = [];
+    let lastTurnPlayerId = null;
+    let lastAimedBox = null;
+    let isHostModeUrl = new URLSearchParams(window.location.search).get("host") === "1";
+
+    // DOM Elements
+    const el = {
+      appWrapper: document.getElementById("appWrapper"),
+      connectionDot: document.getElementById("connectionDot"),
+      connectionText: document.getElementById("connectionText"),
+      headerPlayerTag: document.getElementById("headerPlayerTag"),
+      hostUrlBanner: document.getElementById("hostUrlBanner"),
+      configWarning: document.getElementById("configWarning"),
+      btnAudioToggle: document.getElementById("btnAudioToggle"),
+      btnOpenHost: document.getElementById("btnOpenHost"),
+
+      viewEntry: document.getElementById("viewEntry"),
+      viewLobby: document.getElementById("viewLobby"),
+      viewPlaying: document.getElementById("viewPlaying"),
+      viewFinished: document.getElementById("viewFinished"),
+
+      joinForm: document.getElementById("joinForm"),
+      inputPlayerName: document.getElementById("inputPlayerName"),
+      btnJoinRoom: document.getElementById("btnJoinRoom"),
+
+      lobbyCount: document.getElementById("lobbyCount"),
+      lobbyPlayersGrid: document.getElementById("lobbyPlayersGrid"),
+
+      broadcastBanner: document.getElementById("broadcastBanner"),
+      progressText: document.getElementById("progressText"),
+      turnHeadline: document.getElementById("turnHeadline"),
+      turnSubtext: document.getElementById("turnSubtext"),
+      turnQueueStrip: document.getElementById("turnQueueStrip"),
+      aimStatusBar: document.getElementById("aimStatusBar"),
+      aimStatusText: document.getElementById("aimStatusText"),
+      boxesGrid: document.getElementById("boxesGrid"),
+      activeConfirmBar: document.getElementById("activeConfirmBar"),
+      btnConfirmUnbox: document.getElementById("btnConfirmUnbox"),
+
+      btnSortByNumber: document.getElementById("btnSortByNumber"),
+      btnSortByOrder: document.getElementById("btnSortByOrder"),
+      finalResultsGrid: document.getElementById("finalResultsGrid"),
+
+      revealModal: document.getElementById("revealModal"),
+      revealFlash: document.getElementById("revealFlash"),
+      revealStageTension: document.getElementById("revealStageTension"),
+      tensionPlayerBadge: document.getElementById("tensionPlayerBadge"),
+      tensionBoxVisual: document.getElementById("tensionBoxVisual"),
+      tensionCracks: document.getElementById("tensionCracks"),
+      tensionHeadline: document.getElementById("tensionHeadline"),
+      revealStageResult: document.getElementById("revealStageResult"),
+      revealWinnerText: document.getElementById("revealWinnerText"),
+      revealNumberBig: document.getElementById("revealNumberBig"),
+      revealProgressBar: document.getElementById("revealProgressBar"),
+      btnContinueNext: document.getElementById("btnContinueNext"),
+
+      hostModal: document.getElementById("hostModal"),
+      btnCloseHost: document.getElementById("btnCloseHost"),
+      hostLobbyControls: document.getElementById("hostLobbyControls"),
+      hostPlayingControls: document.getElementById("hostPlayingControls"),
+      btnStartGame: document.getElementById("btnStartGame"),
+      btnAddBots: document.getElementById("btnAddBots"),
+      hostPlayerList: document.getElementById("hostPlayerList"),
+      hostCurrentTurnName: document.getElementById("hostCurrentTurnName"),
+      btnProxyDraw: document.getElementById("btnProxyDraw"),
+      btnForceNext: document.getElementById("btnForceNext"),
+      btnRequestReset: document.getElementById("btnRequestReset"),
+
+      confirmModal: document.getElementById("confirmModal"),
+      btnConfirmCancel: document.getElementById("btnConfirmCancel"),
+      btnConfirmOk: document.getElementById("btnConfirmOk"),
+      toastBox: document.getElementById("toastBox")
+    };
+
+    if (isHostModeUrl) {
+      el.hostUrlBanner.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function showToast(msg, duration = 2600) {
+      el.toastBox.textContent = msg;
+      el.toastBox.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.toastBox.classList.add("hidden");
+      }, duration);
+    }
+
+    function safeVibrate(pattern) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch { /* ignore */ }
+      }
+    }
+
+    function formatGiftNum(n) {
+      return String(n).padStart(2, "0") + " 號";
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function createEmptyRoomState() {
+      return {
+        phase: "lobby",
+        players: [],
+        turnOrder: [],
+        currentTurnIndex: 0,
+        boxes: [],
+        aimedBoxIndex: null,
+        revealEvent: null,
+        results: [],
+        updatedAt: Date.now()
+      };
+    }
+
+    // =========================================================================
+    // Initialize Firebase & Realtime Listener
+    // =========================================================================
+    async function initFirebase() {
+      if (!isPreviewEnv && (!firebaseConfig.apiKey || firebaseConfig.apiKey === "YOUR_API_KEY")) {
+        el.connectionDot.className = "inline-block w-2 h-2 rounded-full bg-red-500";
+        el.connectionText.textContent = "未設定 Firebase";
+        el.configWarning.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Rule 3: Auth BEFORE Firestore queries
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        // Strict path in preview environment vs clean path in external deployment
+        if (isPreviewEnv) {
+          roomDocRef = doc(db, "artifacts", appId, "public", "data", "gift_exchange_rooms", "main_room");
+        } else {
+          roomDocRef = doc(db, "gift_exchange_rooms", "main_room");
+        }
+
+        // Ensure room document exists
+        const snap = await getDoc(roomDocRef);
+        if (!snap.exists()) {
+          await setDoc(roomDocRef, createEmptyRoomState());
+        }
+
+        el.connectionDot.className = "inline-block w-2 h-2 rounded-full bg-emerald-400";
+        el.connectionText.textContent = "即時連線中";
+
+        // Subscribe to realtime updates
+        onSnapshot(
+          roomDocRef,
+          (docSnap) => {
+            if (!docSnap.exists()) {
+              roomState = createEmptyRoomState();
+            } else {
+              roomState = docSnap.data();
+            }
+            handleRoomUpdate();
+          },
+          (error) => {
+            console.error("Firestore onSnapshot error:", error);
+            el.connectionDot.className = "inline-block w-2 h-2 rounded-full bg-red-500";
+            el.connectionText.textContent = "連線異常";
+            showToast("連線發生異常，請重新整理頁面");
+          }
+        );
+      } catch (err) {
+        console.error("Firebase init failed:", err);
+        el.connectionDot.className = "inline-block w-2 h-2 rounded-full bg-red-500";
+        el.connectionText.textContent = "連線失敗";
+        showToast("無法連線至伺服器，請檢查網路");
+      }
+    }
+
+    // =========================================================================
+    // Core Rendering & State Sync
+    // =========================================================================
+    function handleRoomUpdate() {
+      if (!roomState) return;
+
+      // Verify if our saved playerId is still in the room
+      const amIInRoom = myPlayerId && roomState.players?.some((p) => p.id === myPlayerId);
+      if (amIInRoom) {
+        const me = roomState.players.find((p) => p.id === myPlayerId);
+        myPlayerName = me.name;
+        el.headerPlayerTag.textContent = `• ${myPlayerName}`;
+        el.headerPlayerTag.classList.remove("hidden");
+      } else {
+        el.headerPlayerTag.classList.add("hidden");
+      }
+
+      // Update Host Modal contents if open
+      renderHostPanel();
+
+      // Decide which main view to show
+      el.viewEntry.classList.add("hidden");
+      el.viewLobby.classList.add("hidden");
+      el.viewPlaying.classList.add("hidden");
+      el.viewFinished.classList.add("hidden");
+      el.activeConfirmBar.classList.add("hidden");
+      el.appWrapper.classList.remove("my-turn-glow");
+
+      // If in lobby and user hasn't joined yet -> show Entry screen
+      if (roomState.phase === "lobby" && !amIInRoom) {
+        el.viewEntry.classList.remove("hidden");
+        if (myPlayerName && !el.inputPlayerName.value) {
+          el.inputPlayerName.value = myPlayerName;
+        }
+        closeRevealModal();
+        return;
+      }
+
+      // If game already started and user hasn't joined -> still let them spectate live!
+      if (roomState.phase === "lobby") {
+        el.viewLobby.classList.remove("hidden");
+        renderLobby();
+        closeRevealModal();
+      } else if (roomState.phase === "playing") {
+        el.viewPlaying.classList.remove("hidden");
+        renderPlayingStage();
+        handleRevealEventSync();
+      } else if (roomState.phase === "finished") {
+        closeRevealModal();
+        el.viewFinished.classList.remove("hidden");
+        renderFinishedStage();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Render Phase 1: Lobby
+    // -------------------------------------------------------------------------
+    function renderLobby() {
+      const players = roomState.players || [];
+      el.lobbyCount.textContent = players.length;
+
+      if (players.length === 0) {
+        el.lobbyPlayersGrid.innerHTML = `
+          <div class="col-span-full text-center py-10 text-slate-400 text-sm">
+            目前還沒有人加入，快邀請同事掃碼進來吧！
+          </div>`;
+        return;
+      }
+
+      el.lobbyPlayersGrid.innerHTML = players.map((p, idx) => {
+        const isMe = p.id === myPlayerId;
+        return `
+          <div class="relative rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 border transition
+            ${isMe
+              ? "bg-amber-500/20 border-amber-400 shadow-[0_0_20px_rgba(250,204,21,0.25)]"
+              : "bg-slate-900/70 border-white/15"}">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-base shrink-0
+              ${isMe ? "bg-amber-400 text-slate-950" : "bg-red-900/80 text-amber-200 border border-amber-400/30"}">
+              ${idx + 1}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-black text-sm sm:text-base text-white truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[11px] ${isMe ? "text-amber-300 font-bold" : "text-slate-400"}">
+                ${isMe ? "✨ 你本人" : (p.isBot ? "🤖 模擬同事" : "已就緒")}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // -------------------------------------------------------------------------
+    // Render Phase 2: Live Blind Box Stage
+    // -------------------------------------------------------------------------
+    function renderPlayingStage() {
+      const playersMap = {};
+      (roomState.players || []).forEach((p) => { playersMap[p.id] = p; });
+
+      const turnOrder = roomState.turnOrder || [];
+      const curIdx = roomState.currentTurnIndex || 0;
+      const activePlayerId = turnOrder[curIdx];
+      const activePlayer = playersMap[activePlayerId] || { id: activePlayerId, name: "神秘同事" };
+      const isMyTurn = activePlayerId === myPlayerId;
+      const hasReveal = Boolean(roomState.revealEvent);
+
+      // Vibrate & notify when it newly becomes my turn
+      if (isMyTurn && lastTurnPlayerId !== myPlayerId && !hasReveal) {
+        safeVibrate([120, 60, 120]);
+        sound.playAimTick();
+      }
+      lastTurnPlayerId = activePlayerId;
+
+      // Progress
+      const openedCount = (roomState.boxes || []).filter((b) => b.opened).length;
+      el.progressText.textContent = `已開箱 ${openedCount} / ${turnOrder.length}`;
+
+      // Banner styling for active player vs spectators
+      if (isMyTurn) {
+        el.appWrapper.classList.add("my-turn-glow");
+        el.broadcastBanner.className = "rounded-3xl p-4 sm:p-6 border-2 backdrop-blur-md shadow-[0_0_35px_rgba(245,158,11,0.45)] transition-all duration-300 bg-gradient-to-r from-amber-600/35 via-red-900/90 to-amber-600/35 border-yellow-300";
+        el.turnHeadline.innerHTML = `⚡ 輪到你了！點擊下方任一盲盒瞄準！`;
+        el.turnSubtext.textContent = "你可以先點擊不同盲盒吊大家胃口，決定好再按下「立即拆箱！」";
+      } else {
+        el.broadcastBanner.className = "rounded-3xl p-4 sm:p-6 border backdrop-blur-md shadow-2xl transition-all duration-300 bg-gradient-to-r from-red-950/90 via-slate-900/90 to-red-950/90 border-amber-400/40";
+        el.turnHeadline.innerHTML = `🔥 目前輪到：<span class="gold-text">【${escapeHtml(activePlayer.name)}】</span>挑盲盒！`;
+        el.turnSubtext.textContent = "全場屏息以待，看看會挑中哪一顆盲盒...";
+      }
+
+      // Horizontal Turn Queue Strip
+      el.turnQueueStrip.innerHTML = turnOrder.map((pid, idx) => {
+        const p = playersMap[pid] || { name: "?" };
+        const isDone = idx < curIdx;
+        const isNow = idx === curIdx;
+        return `
+          <div class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5
+            ${isNow
+              ? "bg-amber-400 text-slate-950 border-yellow-200 shadow-md scale-105"
+              : isDone
+                ? "bg-white/5 text-slate-500 border-white/5 line-through"
+                : "bg-white/10 text-slate-200 border-white/15"}">
+            <span>${idx + 1}.</span>
+            <span>${escapeHtml(p.name)}</span>
+          </div>
+        `;
+      }).join("");
+
+      // Aiming Status Bar & Audio Tick on Aim Change
+      const aimedIdx = roomState.aimedBoxIndex;
+      if (aimedIdx !== null && aimedIdx !== undefined && !hasReveal) {
+        if (lastAimedBox !== aimedIdx) {
+          sound.playAimTick();
+          lastAimedBox = aimedIdx;
+        }
+        el.aimStatusBar.classList.remove("hidden");
+        const boxLabel = `BOX ${String(aimedIdx + 1).padStart(2, "0")}`;
+        el.aimStatusText.textContent = `👀 【${activePlayer.name}】 正盯著「${boxLabel}」不放...`;
+      } else {
+        lastAimedBox = null;
+        el.aimStatusBar.classList.add("hidden");
+      }
+
+      // Sticky Bottom CTA for active player when a box is aimed
+      if (isMyTurn && aimedIdx !== null && aimedIdx !== undefined && !hasReveal) {
+        el.activeConfirmBar.classList.remove("hidden");
+      } else {
+        el.activeConfirmBar.classList.add("hidden");
+      }
+
+      // Render N Mystery Blind Boxes
+      const boxes = roomState.boxes || [];
+      el.boxesGrid.innerHTML = boxes.map((box) => {
+        const boxLabel = `BOX ${String(box.boxIndex + 1).padStart(2, "0")}`;
+        const theme = BOX_THEMES[box.theme % BOX_THEMES.length];
+
+        if (box.opened) {
+          return `
+            <div class="rounded-2xl p-3 bg-slate-900/60 border border-amber-400/25 flex flex-col items-center justify-center text-center min-h-[126px] sm:min-h-[144px] opacity-90">
+              <span class="text-[10px] font-bold text-slate-400 tracking-wider mb-1">${boxLabel} 已開</span>
+              <div class="text-2xl sm:text-3xl font-black gold-text leading-tight">
+                ${formatGiftNum(box.giftNumber)}
+              </div>
+              <div class="mt-2 px-2.5 py-0.5 rounded-full bg-white/10 text-xs font-bold text-amber-100 max-w-full truncate">
+                ${escapeHtml(box.openedByName || "")}
+              </div>
+            </div>
+          `;
+        }
+
+        const isAimed = aimedIdx === box.boxIndex;
+        const canClick = isMyTurn && !hasReveal;
+        const floatDelay = ((box.boxIndex % 5) * 0.35).toFixed(2);
+
+        return `
+          <button type="button"
+            data-box-index="${box.boxIndex}"
+            ${canClick ? "" : "disabled"}
+            style="animation-delay: ${floatDelay}s"
+            class="blind-box-card unopened box-shimmer relative overflow-hidden rounded-2xl p-3 flex flex-col items-center justify-center min-h-[126px] sm:min-h-[144px] bg-gradient-to-br ${theme.bg} border-2 ${theme.border} shadow-xl
+              ${canClick ? "cursor-pointer" : "cursor-default"}
+              ${isAimed ? "box-aimed" : "box-float"}">
+
+            <!-- Vertical & Horizontal Gift Ribbons -->
+            <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-4 sm:w-5 bg-gradient-to-b ${theme.ribbon} opacity-90 pointer-events-none"></div>
+            <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-4 sm:h-5 bg-gradient-to-r ${theme.ribbon} opacity-90 pointer-events-none"></div>
+
+            <!-- Box Position Label -->
+            <span class="relative z-10 px-2 py-0.5 rounded-md bg-slate-950/75 text-[10px] font-black text-amber-200 tracking-wider mb-2 border border-white/15">
+              ${boxLabel}
+            </span>
+
+            <!-- Golden ? Badge -->
+            <div class="relative z-10 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-slate-950/85 border-2 border-amber-300 flex items-center justify-center text-2xl sm:text-3xl font-black gold-text shadow-lg">
+              ?
+            </div>
+
+            ${isAimed ? `
+              <span class="relative z-10 mt-2 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black shadow animate-bounce">
+                🎯 瞄準中
+              </span>
+            ` : ""}
+          </button>
+        `;
+      }).join("");
+
+      // Attach click listeners for active player
+      if (isMyTurn && !hasReveal) {
+        el.boxesGrid.querySelectorAll("button[data-box-index]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-box-index"));
+            handleAimBox(idx);
+          });
+        });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Synchronized Fullscreen Dramatic Unboxing Modal
+    // -------------------------------------------------------------------------
+    function clearRevealTimers() {
+      revealTimers.forEach((t) => clearTimeout(t));
+      revealTimers = [];
+    }
+
+    function closeRevealModal() {
+      clearRevealTimers();
+      activeRevealId = null;
+      el.revealModal.classList.add("hidden");
+      el.revealStageTension.classList.remove("hidden");
+      el.revealStageResult.classList.add("hidden");
+      el.revealFlash.classList.add("hidden");
+      el.revealFlash.classList.remove("flash-burst");
+      el.tensionBoxVisual.classList.remove("shake-stage-1", "shake-stage-2", "shake-stage-3");
+      el.tensionCracks.style.opacity = "0";
+    }
+
+    function handleRevealEventSync() {
+      const rev = roomState.revealEvent;
+      if (!rev) {
+        if (activeRevealId) closeRevealModal();
+        return;
+      }
+
+      // Already playing this exact reveal animation
+      if (activeRevealId === rev.revealId) return;
+
+      activeRevealId = rev.revealId;
+      clearRevealTimers();
+
+      // Setup Stage A (Tension Build-up)
+      const theme = BOX_THEMES[(rev.theme || 0) % BOX_THEMES.length];
+      el.tensionBoxVisual.className = `relative w-44 h-44 sm:w-52 sm:h-52 rounded-3xl flex items-center justify-center shadow-[0_0_60px_rgba(245,158,11,0.65)] border-4 border-amber-300/80 bg-gradient-to-br ${theme.bg} shake-stage-1`;
+      el.tensionPlayerBadge.textContent = `【${rev.playerName}】正在拆箱...`;
+      el.tensionHeadline.textContent = "⚡ 命運揭曉中...";
+      el.tensionCracks.style.opacity = "0";
+
+      el.revealStageTension.classList.remove("hidden");
+      el.revealStageResult.classList.add("hidden");
+      el.btnContinueNext.classList.add("hidden");
+      el.revealModal.classList.remove("hidden");
+
+      // Escalating audio ticks + vibration pulses over 2.3s
+      const tickSchedule = [0, 320, 600, 860, 1080, 1280, 1460, 1620, 1760, 1890, 2000, 2100, 2190];
+      tickSchedule.forEach((ms, i) => {
+        revealTimers.push(setTimeout(() => {
+          sound.playSuspenseTick(i, tickSchedule.length);
+          if (i % 2 === 0) safeVibrate(35);
+        }, ms));
+      });
+
+      // Escalate shake intensity at 0.9s and 1.6s
+      revealTimers.push(setTimeout(() => {
+        el.tensionBoxVisual.classList.remove("shake-stage-1");
+        el.tensionBoxVisual.classList.add("shake-stage-2");
+        el.tensionCracks.style.opacity = "0.55";
+      }, 900));
+
+      revealTimers.push(setTimeout(() => {
+        el.tensionBoxVisual.classList.remove("shake-stage-2");
+        el.tensionBoxVisual.classList.add("shake-stage-3");
+        el.tensionCracks.style.opacity = "1";
+        el.tensionHeadline.textContent = "🔥 要爆開了！！";
+      }, 1600));
+
+      // 2.3s: EXPLOSION & REVEAL!
+      revealTimers.push(setTimeout(() => {
+        // Flash burst
+        el.revealFlash.classList.remove("hidden");
+        el.revealFlash.classList.add("flash-burst");
+
+        // Sound & heavy vibration
+        sound.playRevealFanfare();
+        safeVibrate([120, 40, 220]);
+
+        // Dual-side confetti burst
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0, y: 0.65 }, colors: ["#fde047", "#ef4444", "#ffffff", "#22c55e"] });
+          confetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1, y: 0.65 }, colors: ["#fde047", "#ef4444", "#ffffff", "#22c55e"] });
+        }
+
+        // Switch to Stage B
+        el.revealStageTension.classList.add("hidden");
+        el.revealStageResult.classList.remove("hidden");
+        el.revealWinnerText.innerHTML = `🎉 <span class="gold-text">【${escapeHtml(rev.playerName)}】</span> 抽中了！`;
+        el.revealNumberBig.textContent = formatGiftNum(rev.giftNumber);
+
+        // Show manual continue button for active player or host
+        const canControlNext = (rev.playerId === myPlayerId) || isHostModeUrl || !el.hostModal.classList.contains("hidden");
+        if (canControlNext) {
+          el.btnContinueNext.classList.remove("hidden");
+        }
+
+        // Animate 4-second progress bar
+        el.revealProgressBar.style.transition = "none";
+        el.revealProgressBar.style.width = "100%";
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            el.revealProgressBar.style.transition = "width 4s linear";
+            el.revealProgressBar.style.width = "0%";
+          });
+        });
+
+        // Auto-advance turn after 4 seconds (staggered so active player triggers first, fallback for others)
+        const delayMs = rev.playerId === myPlayerId ? 4050 : 4500;
+        revealTimers.push(setTimeout(() => {
+          advanceTurnAfterReveal(rev.revealId);
+        }, delayMs));
+      }, 2300));
+    }
+
+    // -------------------------------------------------------------------------
+    // Render Phase 3: Grand Finale
+    // -------------------------------------------------------------------------
+    let finaleConfettiPlayed = false;
+    function renderFinishedStage() {
+      if (!finaleConfettiPlayed && typeof confetti === "function") {
+        finaleConfettiPlayed = true;
+        confetti({ particleCount: 110, spread: 90, origin: { y: 0.55 }, colors: ["#fde047", "#ef4444", "#22c55e", "#ffffff"] });
+      }
+
+      const results = [...(roomState.results || [])];
+      if (sortMode === "number") {
+        results.sort((a, b) => a.giftNumber - b.giftNumber);
+        el.btnSortByNumber.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-400 text-slate-950";
+        el.btnSortByOrder.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white";
+      } else {
+        results.sort((a, b) => a.order - b.order);
+        el.btnSortByOrder.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-amber-400 text-slate-950";
+        el.btnSortByNumber.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white";
+      }
+
+      el.finalResultsGrid.innerHTML = results.map((r) => {
+        const isMe = r.playerId === myPlayerId;
+        return `
+          <div class="rounded-2xl p-4 flex items-center justify-between gap-3 border
+            ${isMe
+              ? "bg-amber-500/20 border-amber-400 shadow-[0_0_25px_rgba(250,204,21,0.3)]"
+              : "bg-slate-900/75 border-white/15"}">
+            <div class="min-w-0">
+              <div class="text-[11px] text-slate-400 font-bold">第 ${r.order} 位抽籤 ${isMe ? "• ✨ 你" : ""}</div>
+              <div class="text-lg font-black text-white truncate">${escapeHtml(r.playerName)}</div>
+            </div>
+            <div class="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-br from-yellow-300 to-amber-500 text-slate-950 font-black text-xl shadow">
+              ${formatGiftNum(r.giftNumber)}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // -------------------------------------------------------------------------
+    // Render Host Panel
+    // -------------------------------------------------------------------------
+    function renderHostPanel() {
+      if (!roomState) return;
+      const isLobby = roomState.phase === "lobby";
+      const isPlaying = roomState.phase === "playing";
+
+      el.hostLobbyControls.classList.toggle("hidden", !isLobby);
+      el.hostPlayingControls.classList.toggle("hidden", !isPlaying);
+
+      if (isLobby) {
+        const players = roomState.players || [];
+        el.btnStartGame.textContent = `🚀 鎖定名單並開始抽籤（共 ${players.length} 人）`;
+        el.btnStartGame.disabled = players.length < 1;
+        el.btnStartGame.classList.toggle("opacity-50", players.length < 1);
+
+        if (players.length === 0) {
+          el.hostPlayerList.innerHTML = `<div class="text-xs text-slate-500 py-2">尚無參加者</div>`;
+        } else {
+          el.hostPlayerList.innerHTML = players.map((p) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+              <span class="text-sm font-bold text-slate-200 truncate">${escapeHtml(p.name)}</span>
+              <button type="button" data-remove-id="${p.id}"
+                class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/40 text-red-300 text-xs font-bold">
+                移除
+              </button>
+            </div>
+          `).join("");
+
+          el.hostPlayerList.querySelectorAll("button[data-remove-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              removePlayer(btn.getAttribute("data-remove-id"));
+            });
+          });
+        }
+      }
+
+      if (isPlaying) {
+        const activeId = roomState.turnOrder?.[roomState.currentTurnIndex];
+        const activePlayer = (roomState.players || []).find((p) => p.id === activeId);
+        el.hostCurrentTurnName.textContent = activePlayer ? activePlayer.name : "---";
+      }
+    }
+
+    // =========================================================================
+    // Firestore Actions (Transactions to Prevent Race Conditions)
+    // =========================================================================
+    async function joinRoom(name) {
+      if (!roomDocRef) return;
+      const cleanName = name.trim();
+      if (!cleanName) return;
+
+      el.btnJoinRoom.disabled = true;
+      el.btnJoinRoom.textContent = "加入中...";
+
+      try {
+        const newId = myPlayerId || ("p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7));
+
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          const data = snap.exists() ? snap.data() : createEmptyRoomState();
+          const players = data.players || [];
+
+          // If already in room, update name; else append
+          const existingIdx = players.findIndex((p) => p.id === newId);
+          if (existingIdx >= 0) {
+            players[existingIdx].name = cleanName;
+          } else {
+            players.push({ id: newId, name: cleanName, joinedAt: Date.now(), isBot: false });
+          }
+
+          tx.set(roomDocRef, { ...data, players, updatedAt: Date.now() });
+        });
+
+        myPlayerId = newId;
+        myPlayerName = cleanName;
+        safeStorageSet(STORAGE_KEY_ID, myPlayerId);
+        safeStorageSet(STORAGE_KEY_NAME, myPlayerName);
+        sound.playAimTick();
+        showToast(`歡迎 ${cleanName} 加入房間！`);
+      } catch (err) {
+        console.error("Join room error:", err);
+        showToast("加入失敗，請再試一次");
+      } finally {
+        el.btnJoinRoom.disabled = false;
+        el.btnJoinRoom.textContent = "🎄 加入抽獎房間";
+      }
+    }
+
+    async function addTestBots() {
+      if (!roomDocRef) return;
+      const sampleNames = ["英文科小美", "體育組阿豪", "總務處大衛", "輔導室欣怡", "數學科阿哲", "音樂科小羽"];
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          const data = snap.exists() ? snap.data() : createEmptyRoomState();
+          if (data.phase !== "lobby") return;
+
+          const players = [...(data.players || [])];
+          const existingNames = new Set(players.map((p) => p.name));
+          let added = 0;
+          for (const n of sampleNames) {
+            if (added >= 3) break;
+            if (!existingNames.has(n)) {
+              players.push({
+                id: "bot_" + Date.now() + "_" + added + "_" + Math.random().toString(36).slice(2, 5),
+                name: n,
+                joinedAt: Date.now(),
+                isBot: true
+              });
+              added++;
+            }
+          }
+          tx.set(roomDocRef, { ...data, players, updatedAt: Date.now() });
+        });
+        showToast("已加入 3 位模擬同事！");
+      } catch (err) {
+        console.error(err);
+        showToast("加入模擬同事失敗");
+      }
+    }
+
+    async function removePlayer(playerId) {
+      if (!roomDocRef) return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const players = (data.players || []).filter((p) => p.id !== playerId);
+          tx.set(roomDocRef, { ...data, players, updatedAt: Date.now() });
+        });
+        showToast("已移除該名成員");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function startGame() {
+      if (!roomDocRef) return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const players = data.players || [];
+          if (players.length < 1) return;
+
+          const count = players.length;
+          // Shuffle turn order
+          const turnOrder = shuffleArray(players.map((p) => p.id));
+          // Shuffle gift numbers 1..N
+          const giftNumbers = shuffleArray(Array.from({ length: count }, (_, i) => i + 1));
+
+          const boxes = giftNumbers.map((num, idx) => ({
+            boxIndex: idx,
+            giftNumber: num,
+            opened: false,
+            openedById: null,
+            openedByName: null,
+            theme: idx % BOX_THEMES.length
+          }));
+
+          tx.set(roomDocRef, {
+            ...data,
+            phase: "playing",
+            turnOrder,
+            currentTurnIndex: 0,
+            boxes,
+            aimedBoxIndex: null,
+            revealEvent: null,
+            results: [],
+            updatedAt: Date.now()
+          });
+        });
+
+        finaleConfettiPlayed = false;
+        el.hostModal.classList.add("hidden");
+        showToast("🚀 抽籤正式開始！");
+      } catch (err) {
+        console.error("Start game error:", err);
+        showToast("開始抽籤失敗");
+      }
+    }
+
+    async function handleAimBox(boxIndex) {
+      if (!roomDocRef || !roomState || roomState.phase !== "playing") return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (data.phase !== "playing" || data.revealEvent) return;
+          if (data.turnOrder[data.currentTurnIndex] !== myPlayerId) return;
+          if (data.boxes[boxIndex]?.opened) return;
+
+          tx.set(roomDocRef, {
+            ...data,
+            aimedBoxIndex: boxIndex,
+            updatedAt: Date.now()
+          });
+        });
+      } catch (err) {
+        console.error("Aim box error:", err);
+      }
+    }
+
+    async function openBoxTransaction(targetBoxIndex, isProxy = false) {
+      if (!roomDocRef) return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (data.phase !== "playing" || data.revealEvent) return;
+
+          const activePlayerId = data.turnOrder[data.currentTurnIndex];
+          if (!isProxy && activePlayerId !== myPlayerId) return;
+
+          const boxes = [...(data.boxes || [])];
+          let boxIdx = targetBoxIndex;
+
+          // If proxy draw, pick a random unopened box
+          if (boxIdx === null || boxIdx === undefined || boxes[boxIdx]?.opened) {
+            const unopened = boxes.filter((b) => !b.opened);
+            if (unopened.length === 0) return;
+            boxIdx = unopened[Math.floor(Math.random() * unopened.length)].boxIndex;
+          }
+
+          const activePlayer = (data.players || []).find((p) => p.id === activePlayerId) || { id: activePlayerId, name: "同事" };
+          const targetBox = { ...boxes[boxIdx] };
+          targetBox.opened = true;
+          targetBox.openedById = activePlayer.id;
+          targetBox.openedByName = activePlayer.name;
+          boxes[boxIdx] = targetBox;
+
+          const results = [...(data.results || [])];
+          results.push({
+            order: results.length + 1,
+            playerId: activePlayer.id,
+            playerName: activePlayer.name,
+            giftNumber: targetBox.giftNumber,
+            boxIndex: boxIdx
+          });
+
+          const revealEvent = {
+            revealId: "rev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            boxIndex: boxIdx,
+            playerId: activePlayer.id,
+            playerName: activePlayer.name,
+            giftNumber: targetBox.giftNumber,
+            theme: targetBox.theme,
+            timestamp: Date.now()
+          };
+
+          tx.set(roomDocRef, {
+            ...data,
+            boxes,
+            results,
+            aimedBoxIndex: null,
+            revealEvent,
+            updatedAt: Date.now()
+          });
+        });
+      } catch (err) {
+        console.error("Open box error:", err);
+        showToast("開箱發生衝突，請再試一次");
+      }
+    }
+
+    async function advanceTurnAfterReveal(expectedRevealId) {
+      if (!roomDocRef) return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (!data.revealEvent || data.revealEvent.revealId !== expectedRevealId) return;
+
+          const nextIdx = (data.currentTurnIndex || 0) + 1;
+          const isFinished = nextIdx >= (data.turnOrder || []).length;
+
+          tx.set(roomDocRef, {
+            ...data,
+            currentTurnIndex: nextIdx,
+            phase: isFinished ? "finished" : "playing",
+            aimedBoxIndex: null,
+            revealEvent: null,
+            updatedAt: Date.now()
+          });
+        });
+      } catch (err) {
+        console.error("Advance turn error:", err);
+      }
+    }
+
+    async function forceSkipTurn() {
+      if (!roomDocRef) return;
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomDocRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (data.phase !== "playing") return;
+
+          const nextIdx = (data.currentTurnIndex || 0) + 1;
+          const isFinished = nextIdx >= (data.turnOrder || []).length;
+
+          tx.set(roomDocRef, {
+            ...data,
+            currentTurnIndex: nextIdx,
+            phase: isFinished ? "finished" : "playing",
+            aimedBoxIndex: null,
+            revealEvent: null,
+            updatedAt: Date.now()
+          });
+        });
+        el.hostModal.classList.add("hidden");
+        showToast("已強制進入下一位");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function resetRoom() {
+      if (!roomDocRef) return;
+      try {
+        await setDoc(roomDocRef, createEmptyRoomState());
+        finaleConfettiPlayed = false;
+        el.confirmModal.classList.add("hidden");
+        el.hostModal.classList.add("hidden");
+        showToast("🔄 房間已重置！");
+      } catch (err) {
+        console.error("Reset room error:", err);
+        showToast("重置失敗");
+      }
+    }
+
+    // =========================================================================
+    // UI Event Listeners
+    // =========================================================================
+    el.btnAudioToggle.addEventListener("click", () => {
+      const enabled = sound.toggle();
+      el.btnAudioToggle.textContent = enabled ? "🔊" : "🔇";
+      if (enabled) sound.playAimTick();
+    });
+
+    el.joinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sound.unlock();
+      joinRoom(el.inputPlayerName.value);
+    });
+
+    el.btnConfirmUnbox.addEventListener("click", () => {
+      if (!roomState || roomState.aimedBoxIndex === null || roomState.aimedBoxIndex === undefined) return;
+      openBoxTransaction(roomState.aimedBoxIndex, false);
+    });
+
+    el.btnContinueNext.addEventListener("click", () => {
+      if (roomState?.revealEvent?.revealId) {
+        advanceTurnAfterReveal(roomState.revealEvent.revealId);
+      }
+    });
+
+    el.btnSortByNumber.addEventListener("click", () => {
+      sortMode = "number";
+      renderFinishedStage();
+    });
+
+    el.btnSortByOrder.addEventListener("click", () => {
+      sortMode = "order";
+      renderFinishedStage();
+    });
+
+    // Host Modal Listeners
+    el.btnOpenHost.addEventListener("click", () => {
+      renderHostPanel();
+      el.hostModal.classList.remove("hidden");
+    });
+    el.btnCloseHost.addEventListener("click", () => el.hostModal.classList.add("hidden"));
+    el.hostModal.addEventListener("click", (e) => {
+      if (e.target === el.hostModal) el.hostModal.classList.add("hidden");
+    });
+
+    el.btnStartGame.addEventListener("click", startGame);
+    el.btnAddBots.addEventListener("click", addTestBots);
+    el.btnProxyDraw.addEventListener("click", () => {
+      el.hostModal.classList.add("hidden");
+      openBoxTransaction(null, true);
+    });
+    el.btnForceNext.addEventListener("click", forceSkipTurn);
+
+    // Custom Confirmation Modal for Reset
+    el.btnRequestReset.addEventListener("click", () => el.confirmModal.classList.remove("hidden"));
+    el.btnConfirmCancel.addEventListener("click", () => el.confirmModal.classList.add("hidden"));
+    el.btnConfirmOk.addEventListener("click", resetRoom);
+
+    // =========================================================================
+    // Subtle Festive Snowfall Background Animation
+    // =========================================================================
+    function initSnowfall() {
+      const canvas = document.getElementById("snowCanvas");
+      const ctx = canvas.getContext("2d");
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+
+      const flakes = Array.from({ length: 42 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.2 + 0.8,
+        speedY: Math.random() * 0.65 + 0.25,
+        speedX: (Math.random() - 0.5) * 0.35,
+        alpha: Math.random() * 0.45 + 0.15
+      }));
+
+      window.addEventListener("resize", () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      function draw() {
+        ctx.clearRect(0, 0, w, h);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 248, 220, ${f.alpha})`;
+          ctx.fill();
+          f.y += f.speedY;
+          f.x += f.speedX;
+          if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+          if (f.x > w) f.x = 0;
+          if (f.x < 0) f.x = w;
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // Boot App
+    window.addEventListener("load", () => {
+      initSnowfall();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
